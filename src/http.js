@@ -2,7 +2,7 @@ export const DEFAULT_USER_AGENT = 'GlobalTenderIntel/1.0 (https://apify.com/stor
 
 export function sanitizeKeyword(raw) {
     return String(raw ?? '')
-        .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
+        .replace(/[^\p{L}\p{M}\p{N}\s+#.&-]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
 }

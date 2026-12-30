@@ -1,7 +1,7 @@
 {
   "actorSpecification": 1,
   "name": "eu-us-tender-intel",
-  "title": "Global Public Tenders & Federal Contracts (EU TED + UK OCDS + US)",
+  "title": "EU, UK & US Public Tenders & Federal Contracts",
   "description": "Search live public procurement notices and federal contracts across the EU (TED v3), UK (Contracts Finder & Find a Tender OCDS 1.1), and US (USAspending) in one normalized API or MCP call. Zero charge on empty searches.",
   "version": "1.0",
   "meta": {

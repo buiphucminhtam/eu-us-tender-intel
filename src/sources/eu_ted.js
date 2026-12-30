@@ -60,7 +60,7 @@ export function buildTedQuery(keywords = [], daysBack = 30) {
     const clean = keywords.map(sanitizeKeyword).filter(Boolean);
     const dateClause = `publication-date >= ${start}`;
     if (!clean.length) return dateClause;
-    const kwClause = clean.map((k) => `FT ~ "${k}"`).join(' OR ');
+    const kwClause = clean.map((k) => `FT ~ "${k.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(' OR ');
     return clean.length > 1 ? `(${kwClause}) AND ${dateClause}` : `${kwClause} AND ${dateClause}`;
 }
 

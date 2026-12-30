@@ -72,19 +72,47 @@ export async function runPipeline(input = {}, deps = {}) {
 
     await Promise.all(tasks);
 
-    // Deduplicate by (source, noticeId)
+    // Deduplicate by (source, noticeId) and cross-source UK buyer+title+deadline
     const seen = new Set();
+    const seenUk = new Set();
     const deduped = [];
     for (const row of collected) {
         const key = `${row.source}:${row.noticeId}`;
         if (seen.has(key)) continue;
+        if (row.source === 'uk_contracts_finder' || row.source === 'uk_find_a_tender') {
+            const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const b = norm(row.buyerName);
+            const t = norm(row.title);
+            if (b && t) {
+                const ukKey = `GB|${b}|${t}|${norm(row.deadlineDate).slice(0, 10)}`;
+                if (seenUk.has(ukKey)) continue;
+                seenUk.add(ukKey);
+            }
+        }
         seen.add(key);
         deduped.push(row);
     }
 
     const totalFound = deduped.length;
-    const cap = isPayingUser ? deduped.length : FREE_TIER_MAX_RECORDS;
-    const finalRows = deduped.slice(0, cap);
+    let finalRows = deduped;
+    if (!isPayingUser && deduped.length > FREE_TIER_MAX_RECORDS) {
+        const buckets = new Map();
+        for (const row of deduped) {
+            if (!buckets.has(row.source)) buckets.set(row.source, []);
+            buckets.get(row.source).push(row);
+        }
+        const queues = [...buckets.values()];
+        finalRows = [];
+        let idx = 0;
+        while (finalRows.length < FREE_TIER_MAX_RECORDS && queues.some((q) => idx < q.length)) {
+            for (const q of queues) {
+                if (idx < q.length && finalRows.length < FREE_TIER_MAX_RECORDS) {
+                    finalRows.push(q[idx]);
+                }
+            }
+            idx += 1;
+        }
+    }
 
     if (!isPayingUser && totalFound > FREE_TIER_MAX_RECORDS) {
         log.info(`Free-plan run capped at ${FREE_TIER_MAX_RECORDS} records (found ${totalFound}). Upgrade to a paid Apify plan for full volume.`);

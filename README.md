@@ -1,4 +1,4 @@
-# Global Public Tenders & Federal Contracts (EU TED + UK OCDS + US USAspending)
+# EU, UK & US Public Tenders & Federal Contracts (EU TED + UK OCDS + US USAspending)
 
 Search live public procurement notices and federal contract awards across the **European Union**, **United Kingdom**, and **United States** in **one normalized API or MCP call**.
 
@@ -61,3 +61,28 @@ Users on Apify's Free plan can retrieve up to **20 records per run** cleanly wit
 ## Disclaimer
 
 This tool aggregates official public procurement APIs for research, sales intelligence, and workflow monitoring. Always verify deadlines and eligibility directly on the linked official tender portal before submitting bids.
+
+## Apify MCP Server Config
+
+```json
+{
+  "mcpServers": {
+    "apify": {
+      "url": "https://mcp.apify.com/?actors=straightforward_quicklime_xfp/eu-us-tender-intel",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
+```
+
+## Related B2B Compliance & Intelligence Actors
+
+| Actor | Best For | Primary Price |
+| :--- | :--- | :--- |
+| [B2B Entity & Counterparty Intelligence](https://apify.com/straightforward_quicklime_xfp/b2b-entity-intel) | GLEIF LEI + SEC EDGAR + USAspending + OpenFDA KYB dossier | `$0.025` / entity |
+| [Global Sanctions Screener](https://apify.com/straightforward_quicklime_xfp/global-sanctions-screener) | OFAC SDN, Non-SDN, UN & UK FCDO watchlist screening | `$0.015` / check |
+| [US Bank Risk & Failure Intelligence](https://apify.com/straightforward_quicklime_xfp/us-bank-risk-intel) | FDIC BankFind financials, failures, GLEIF & SEC holding-co checks | `$0.02` / bank |
+| [EU, UK & US Public Tenders & Federal Contracts](https://apify.com/straightforward_quicklime_xfp/eu-us-tender-intel) | EU TED v3, UK OCDS 1.1 & US federal procurement search | `$0.005` / record |
+| [SEC Form D Fundraising & Form 4 Insider Leads](https://apify.com/straightforward_quicklime_xfp/sec-form-d-leads) | Live private-placement fundraising & insider transaction leads | `$0.01` / lead |

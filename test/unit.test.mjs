@@ -136,3 +136,78 @@ test('stages=tender skips usaspending and records skippedSources', async () => {
     assert.ok(summary.skippedSources.usaspending);
     assert.deepEqual(summary.sourcesChecked, ['eu_ted']);
 });
+
+test('sanitizeKeyword preserves C++, C#, .NET, and AT&T', () => {
+    const q = buildTedQuery(['C++', 'C#', '.NET', 'AT&T'], 30);
+    assert.match(q, /FT ~ "C\+\+"/);
+    assert.match(q, /FT ~ "C#"/);
+    assert.match(q, /FT ~ "\.NET"/);
+    assert.match(q, /FT ~ "AT&T"/);
+});
+
+test('runPipeline deduplicates cross-source UK notices and caps free tier round-robin', async () => {
+    const fetchImpl = async (url) => {
+        const u = String(url);
+        if (u.includes('contractsfinder.service.gov.uk')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    releases: [{
+                        ocid: 'ocds-cf-1',
+                        date: '2026-12-30T10:00:00Z',
+                        buyer: { name: 'NHS Trust' },
+                        tender: { title: 'Cloud Platform Upgrade', status: 'active', tenderPeriod: { endDate: '2027-01-31T00:00:00Z' } },
+                    }],
+                }),
+            };
+        }
+        if (u.includes('find-tender.service.gov.uk')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    releases: [{
+                        ocid: 'ocds-fts-99',
+                        date: '2026-12-30T10:00:00Z',
+                        buyer: { name: 'nhs trust' },
+                        tender: { title: 'Cloud Platform Upgrade', status: 'active', tenderPeriod: { endDate: '2027-01-31T09:00:00Z' } },
+                    }],
+                }),
+            };
+        }
+        if (u.includes('ted.europa.eu')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    notices: Array.from({ length: 20 }, (_, i) => ({
+                        'publication-number': `EU-${i}`,
+                        'buyer-country': ['DEU'],
+                        'buyer-name': { eng: ['EU Buyer'] },
+                    })),
+                }),
+            };
+        }
+        if (u.includes('usaspending.gov')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    results: Array.from({ length: 10 }, (_, i) => ({
+                        'Award ID': `US-${i}`,
+                        'Award Amount': 1000,
+                        'Awarding Agency': 'DoD',
+                        'Start Date': '2026-12-01',
+                    })),
+                }),
+            };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+    };
+    const summary = await runPipeline({ maxResultsPerSource: 20 }, { fetchImpl, isPayingUser: false });
+    assert.equal(summary.totalReturned, FREE_TIER_MAX_RECORDS);
+    assert.equal((summary.bySource.uk_contracts_finder ?? 0) + (summary.bySource.uk_find_a_tender ?? 0), 1);
+    assert.ok(summary.bySource.usaspending >= 5);
+    assert.ok(summary.bySource.eu_ted >= 5);
+});
