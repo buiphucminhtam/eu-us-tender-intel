@@ -12,9 +12,7 @@
         "software",
         "cloud"
       ],
-      "default": [
-        "software"
-      ]
+      "default": []
     },
     "sources": {
       "title": "Procurement Sources",

@@ -1,3 +1,4 @@
+import { sanitizeKeyword } from './http.js';
 import { searchEuTed } from './sources/eu_ted.js';
 import { searchUkContractsFinder, searchUkFindATender } from './sources/uk_ocds.js';
 import { searchUsaspending } from './sources/usaspending.js';
@@ -14,7 +15,23 @@ export async function runPipeline(input = {}, deps = {}) {
         isPayingUser = true,
     } = deps;
 
-    const keywords = Array.isArray(input.keywords) ? input.keywords.filter(Boolean) : [];
+    const rawKeywords = Array.isArray(input.keywords) ? input.keywords.filter((k) => String(k ?? '').trim().length > 0) : [];
+    const keywords = rawKeywords.map(sanitizeKeyword).filter(Boolean);
+    if (rawKeywords.length > 0 && keywords.length === 0) {
+        log.warning('All provided keywords sanitized to empty. Returning zero notices without charges.');
+        return {
+            sourcesChecked: [],
+            skippedSources: {},
+            bySource: {},
+            sourceErrors: {},
+            totalFound: 0,
+            totalReturned: 0,
+            charges: { 'tender-record': 0 },
+            stoppedEarly: false,
+            results: [],
+        };
+    }
+
     const requestedSources = Array.isArray(input.sources) && input.sources.length
         ? input.sources.filter((s) => ALL_SOURCES.includes(s))
         : [...ALL_SOURCES];
@@ -23,9 +40,18 @@ export async function runPipeline(input = {}, deps = {}) {
     const stages = input.stages === 'tender' ? 'tender' : 'all';
 
     const sourceErrors = {};
+    const skippedSources = {};
+    const activeSources = [];
+    for (const src of requestedSources) {
+        if (stages === 'tender' && src === 'usaspending') {
+            skippedSources.usaspending = 'Skipped when stages=tender (USAspending returns awarded contracts only).';
+            continue;
+        }
+        activeSources.push(src);
+    }
     const collected = [];
 
-    const tasks = requestedSources.map(async (sourceName) => {
+    const tasks = activeSources.map(async (sourceName) => {
         try {
             let rows = [];
             if (sourceName === 'eu_ted') {
@@ -86,7 +112,8 @@ export async function runPipeline(input = {}, deps = {}) {
     }
 
     return {
-        sourcesChecked: requestedSources,
+        sourcesChecked: activeSources,
+        skippedSources,
         bySource,
         sourceErrors,
         totalFound,

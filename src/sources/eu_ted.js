@@ -80,6 +80,7 @@ export function normalizeTedNotice(notice, fetchedAt = new Date().toISOString())
         source: 'eu_ted',
         region: `EU-${country}`,
         noticeId: pubNum,
+        recordType: 'tender',
         title: pickLangText(notice['notice-title']) ?? `EU TED Notice ${pubNum}`,
         buyerName: pickLangText(notice['buyer-name']),
         status: 'published',

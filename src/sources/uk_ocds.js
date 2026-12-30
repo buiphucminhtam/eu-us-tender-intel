@@ -21,6 +21,10 @@ export function normalizeOcdsRelease(release, source, fetchedAt = new Date().toI
     const val = tender?.value ?? release?.awards?.[0]?.value ?? null;
     const tags = Array.isArray(release?.tag) ? release.tag : [];
     const status = tender?.status ?? tags[0] ?? null;
+    const lowerStatus = String(status ?? '').toLowerCase();
+    const recordType = (tags.includes('award') || tags.includes('contract') || lowerStatus === 'complete' || lowerStatus === 'awarded')
+        ? 'award'
+        : 'tender';
 
     const classifications = [];
     if (tender?.classification?.id) classifications.push(String(tender.classification.id));
@@ -42,6 +46,7 @@ export function normalizeOcdsRelease(release, source, fetchedAt = new Date().toI
         source,
         region: 'GB',
         noticeId: ocid,
+        recordType,
         title: tender?.title ?? null,
         description: tender?.description ? String(tender.description).slice(0, 400) : null,
         buyerName: release?.buyer?.name ?? null,

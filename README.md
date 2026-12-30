@@ -2,21 +2,21 @@
 
 Search live public procurement notices and federal contract awards across the **European Union**, **United Kingdom**, and **United States** in **one normalized API or MCP call**.
 
-Zero headless browser overhead. Zero proxy fees. Zero charge on empty searches or source errors.
+Zero headless browser overhead. Zero proxy fees. No tender-record fee on empty searches or source errors (Apify's `$0.00005` actor-start fee applies per run).
 
 ## Official Public Sources Consolidated
 
 1. **EU TED v3 (`api.ted.europa.eu`)** — Official Tenders Electronic Daily across EU member states (publication numbers, multilingual titles & buyers normalized to English where available, CPV codes, deadlines, official notice links).
 2. **UK Contracts Finder (`contractsfinder.service.gov.uk`)** — OCDS 1.1 public sector tenders & awards (GBP values, buyer names, tender statuses, deadlines).
 3. **UK Find a Tender Service (`find-tender.service.gov.uk`)** — High-value UK public procurement OCDS 1.1 release packages.
-4. **US Federal Contracts (`api.usaspending.gov`)** — Federal contract awards ranked by amount (award IDs, awarding agencies, contract values, award dates, direct USAspending links).
+4. **US Federal Contracts (`api.usaspending.gov`)** — Federal contract awards ranked by amount (award IDs, awarding agencies, contract values, award dates, direct USAspending links). Automatically skipped when `stages="tender"` because USAspending returns awarded contracts only.
 
 ## Transparent Pay-Per-Event Pricing
 
 | Event | Price (USD) | When Charged |
 | :--- | :--- | :--- |
 | `apify-actor-start` | `$0.00005` | Once per run start |
-| `tender-record` (Primary) | `$0.005` | Per normalized tender or contract record written to the dataset (**$0** on empty searches or source errors) |
+| `tender-record` (Primary) | `$0.005` | Per normalized tender or contract record written to the dataset (no record fee on empty searches or source errors) |
 
 ## Copy-Paste Input Example
 

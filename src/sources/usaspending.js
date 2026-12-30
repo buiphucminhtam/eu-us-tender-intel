@@ -46,6 +46,7 @@ export async function searchUsaspending({ keywords = [], daysBack = 30, maxResul
             source: 'usaspending',
             region: 'US',
             noticeId: awardId,
+            recordType: 'award',
             title: row.Description
                 ? String(row.Description).slice(0, 180)
                 : `Federal Contract Award (${row['Recipient Name'] ?? awardId})`,

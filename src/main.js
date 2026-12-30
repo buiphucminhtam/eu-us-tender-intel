@@ -3,13 +3,7 @@ import { runPipeline } from './pipeline.js';
 
 await Actor.init();
 
-const input = (await Actor.getInput()) ?? {
-    keywords: ['software', 'cloud'],
-    sources: ['eu_ted', 'uk_contracts_finder', 'uk_find_a_tender', 'usaspending'],
-    daysBack: 30,
-    maxResultsPerSource: 10,
-    stages: 'all',
-};
+const input = (await Actor.getInput()) ?? {};
 
 const isPayingEnv = process.env.APIFY_USER_IS_PAYING;
 const isPayingUser = isPayingEnv === undefined ? true : isPayingEnv !== '0';
@@ -36,6 +30,7 @@ const summary = await runPipeline(input, {
 
 await Actor.setValue('SUMMARY', {
     sourcesChecked: summary.sourcesChecked,
+    skippedSources: summary.skippedSources,
     bySource: summary.bySource,
     sourceErrors: summary.sourceErrors,
     totalFound: summary.totalFound,

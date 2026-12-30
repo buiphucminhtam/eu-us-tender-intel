@@ -105,5 +105,34 @@ test('runPipeline survives partial source failure', async () => {
     });
     assert.ok(summary.sourceErrors.eu_ted);
     assert.equal(summary.totalReturned, 1);
+    assert.equal(summary.results[0].recordType, 'award');
     assert.deepEqual(charges, [{ e: 'tender-record', c: 1 }]);
+});
+
+test('buildTedQuery preserves Unicode EU keywords and rejects symbol-only keywords', async () => {
+    const q = buildTedQuery(['Stra\u00dfenbau', '\u00e9nergie', '\u03b5\u03bd\u03ad\u03c1\u03b3\u03b5\u03b9\u03b1', '\u0435\u043d\u0435\u0440\u0433\u0438\u044f'], 30);
+    assert.match(q, /Stra\u00dfenbau/);
+    assert.match(q, /\u00e9nergie/);
+    assert.match(q, /\u03b5\u03bd\u03ad\u03c1\u03b3\u03b5\u03b9\u03b1/);
+    assert.match(q, /\u0435\u043d\u0435\u0440\u0433\u0438\u044f/);
+
+    const charges = [];
+    const summary = await runPipeline({ keywords: ['!!!', '$$$'] }, {
+        fetchImpl: async () => { throw new Error('Should not fetch for symbol-only keywords'); },
+        onCharge: async (e, c) => { charges.push({ e, c }); return { eventChargeLimitReached: false }; },
+    });
+    assert.equal(summary.totalReturned, 0);
+    assert.equal(charges.length, 0);
+});
+
+test('stages=tender skips usaspending and records skippedSources', async () => {
+    const calledUrls = [];
+    const fetchImpl = async (url) => {
+        calledUrls.push(String(url));
+        return { ok: true, status: 200, json: async () => ({ notices: [], releases: [], results: [] }) };
+    };
+    const summary = await runPipeline({ stages: 'tender', sources: ['eu_ted', 'usaspending'] }, { fetchImpl });
+    assert.equal(calledUrls.some((u) => u.includes('usaspending.gov')), false);
+    assert.ok(summary.skippedSources.usaspending);
+    assert.deepEqual(summary.sourcesChecked, ['eu_ted']);
 });
