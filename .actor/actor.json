@@ -11,6 +11,7 @@
   "maxMemoryMbytes": 512,
   "usesStandbyMode": false,
   "input": "./input_schema.json",
+  "output": "./output_schema.json",
   "storages": {
     "dataset": "./dataset_schema.json"
   },
