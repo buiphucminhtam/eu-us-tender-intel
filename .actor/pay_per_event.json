@@ -1,0 +1,15 @@
+{
+  "apify-actor-start": {
+    "eventTitle": "Actor Start",
+    "eventDescription": "Charged once per run start (minimum 1 event per GB of memory, default 0.25-0.5 GB).",
+    "isOneTimeEvent": true,
+    "eventPriceUsd": 0.00005
+  },
+  "tender-record": {
+    "eventTitle": "Verified Tender / Contract Record",
+    "eventDescription": "Charged per normalized public tender or federal contract notice written to the dataset. Zero charge on empty searches or source errors.",
+    "isOneTimeEvent": false,
+    "isPrimaryEvent": true,
+    "eventPriceUsd": 0.005
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "source": { "type": "string" },
+      "region": { "type": "string" },
+      "noticeId": { "type": "string" },
+      "title": { "type": ["string", "null"] },
+      "buyerName": { "type": ["string", "null"] },
+      "status": { "type": ["string", "null"] },
+      "valueAmount": { "type": ["number", "null"] },
+      "valueCurrency": { "type": ["string", "null"] },
+      "publishedDate": { "type": ["string", "null"] },
+      "deadlineDate": { "type": ["string", "null"] },
+      "classifications": { "type": "array", "items": { "type": "string" } },
+      "url": { "type": "string" },
+      "fetchedAt": { "type": "string" }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Public Tenders & Contracts Overview",
+      "transformation": {
+        "fields": [
+          "source",
+          "region",
+          "noticeId",
+          "title",
+          "buyerName",
+          "status",
+          "valueAmount",
+          "valueCurrency",
+          "publishedDate",
+          "deadlineDate",
+          "url"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "source": { "label": "Source", "format": "text" },
+          "region": { "label": "Region", "format": "text" },
+          "noticeId": { "label": "Notice / Award ID", "format": "text" },
+          "title": { "label": "Title", "format": "text" },
+          "buyerName": { "label": "Buyer / Agency", "format": "text" },
+          "status": { "label": "Stage / Status", "format": "text" },
+          "valueAmount": { "label": "Value", "format": "number" },
+          "valueCurrency": { "label": "Currency", "format": "text" },
+          "publishedDate": { "label": "Published", "format": "text" },
+          "deadlineDate": { "label": "Deadline", "format": "text" },
+          "url": { "label": "Official Link", "format": "link" }
+        }
+      }
+    }
+  }
+}

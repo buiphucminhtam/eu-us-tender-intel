@@ -1,0 +1,18 @@
+{
+  "actorSpecification": 1,
+  "name": "eu-us-tender-intel",
+  "title": "Global Public Tenders & Federal Contracts (EU TED + UK OCDS + US)",
+  "description": "Search live public procurement notices and federal contracts across the EU (TED v3), UK (Contracts Finder & Find a Tender OCDS 1.1), and US (USAspending) in one normalized API or MCP call. Zero charge on empty searches.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "js-start"
+  },
+  "minMemoryMbytes": 128,
+  "maxMemoryMbytes": 512,
+  "usesStandbyMode": false,
+  "input": "./input_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile"
+}

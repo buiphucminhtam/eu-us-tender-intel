@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildTedQuery, normalizeTedNotice, pickLangText } from '../src/sources/eu_ted.js';
+import { matchesKeywords, normalizeOcdsRelease } from '../src/sources/uk_ocds.js';
+import { FREE_TIER_MAX_RECORDS, runPipeline } from '../src/pipeline.js';
+
+test('pickLangText prefers English and falls back cleanly', () => {
+    assert.equal(pickLangText({ deu: ['Stadt Berlin'], eng: ['City of Berlin'] }), 'City of Berlin');
+    assert.equal(pickLangText({ deu: ['Gemeinde Steinmauern'] }), 'Gemeinde Steinmauern');
+    assert.equal(pickLangText(null), null);
+});
+
+test('buildTedQuery sanitizes keywords and appends publication-date', () => {
+    const q = buildTedQuery(['cloud" OR', 'software'], 30);
+    assert.match(q, /publication-date >= \d{8}/);
+    assert.match(q, /FT ~ "cloud OR"/);
+    assert.match(q, /FT ~ "software"/);
+});
+
+test('normalizeTedNotice and normalizeOcdsRelease produce consistent schema', () => {
+    const ted = normalizeTedNotice({
+        'publication-number': '831829-2026',
+        'publication-date': '2026-12-01+01:00',
+        'buyer-name': { deu: ['Gemeinde Steinmauern'] },
+        'buyer-country': ['DEU'],
+        'classification-cpv': ['71000000', '71000000'],
+        'total-value': 125000,
+    });
+    assert.equal(ted.source, 'eu_ted');
+    assert.equal(ted.region, 'EU-DEU');
+    assert.deepEqual(ted.classifications, ['71000000']);
+    assert.equal(ted.valueAmount, 125000);
+
+    const uk = normalizeOcdsRelease({
+        ocid: 'ocds-b5fd17-abc-123',
+        date: '2026-12-30T15:00:00Z',
+        tag: ['tender'],
+        buyer: { name: 'NHS Trust' },
+        tender: {
+            title: 'Cloud Migration Software',
+            status: 'active',
+            value: { amount: 59640, currency: 'GBP' },
+        },
+    }, 'uk_contracts_finder');
+    assert.equal(uk.source, 'uk_contracts_finder');
+    assert.equal(uk.valueCurrency, 'GBP');
+    assert.equal(matchesKeywords(uk, ['cloud']), true);
+    assert.equal(matchesKeywords(uk, ['concrete']), false);
+});
+
+test('runPipeline charges $0 on empty results and enforces free-tier cap', async () => {
+    const emptyFetch = async () => ({ ok: true, status: 200, json: async () => ({ notices: [], releases: [], results: [] }) });
+    const emptyCharges = [];
+    const emptySummary = await runPipeline({ keywords: ['software'] }, {
+        fetchImpl: emptyFetch,
+        onCharge: async (e, c) => { emptyCharges.push({ e, c }); return { eventChargeLimitReached: false }; },
+    });
+    assert.equal(emptySummary.totalReturned, 0);
+    assert.equal(emptyCharges.length, 0);
+
+    const manyFetch = async (url) => {
+        if (String(url).includes('ted.europa.eu')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    notices: Array.from({ length: 30 }, (_, i) => ({
+                        'publication-number': `${i + 1}-2026`,
+                        'buyer-country': ['DEU'],
+                        'buyer-name': { eng: ['Buyer'] },
+                    })),
+                }),
+            };
+        }
+        return { ok: true, status: 200, json: async () => ({ releases: [], results: [] }) };
+    };
+    const capSummary = await runPipeline({ sources: ['eu_ted'], maxResultsPerSource: 30 }, {
+        fetchImpl: manyFetch,
+        isPayingUser: false,
+    });
+    assert.equal(capSummary.totalFound, 30);
+    assert.equal(capSummary.totalReturned, FREE_TIER_MAX_RECORDS);
+});
+
+test('runPipeline survives partial source failure', async () => {
+    const mixedFetch = async (url) => {
+        if (String(url).includes('ted.europa.eu')) {
+            return { ok: false, status: 503, text: async () => 'Down' };
+        }
+        if (String(url).includes('usaspending.gov')) {
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    results: [{ 'Award ID': 'A-1', 'Award Amount': 1000, 'Awarding Agency': 'DoD', 'Start Date': '2026-12-01' }],
+                }),
+            };
+        }
+        return { ok: true, status: 200, json: async () => ({ releases: [] }) };
+    };
+    const charges = [];
+    const summary = await runPipeline({ keywords: ['software'] }, {
+        fetchImpl: mixedFetch,
+        onCharge: async (e, c) => { charges.push({ e, c }); return { eventChargeLimitReached: false }; },
+    });
+    assert.ok(summary.sourceErrors.eu_ted);
+    assert.equal(summary.totalReturned, 1);
+    assert.deepEqual(charges, [{ e: 'tender-record', c: 1 }]);
+});

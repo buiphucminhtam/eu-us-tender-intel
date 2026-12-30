@@ -1,0 +1,18 @@
+{
+  "name": "eu-us-tender-intel",
+  "version": "1.0.0",
+  "description": "Global Public Tenders & Federal Procurement Intelligence Apify Actor fusing EU TED v3, UK Contracts Finder, UK Find a Tender (OCDS), and US USAspending.",
+  "type": "module",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/unit.test.mjs",
+    "test:live": "node --test test/live.test.mjs"
+  },
+  "dependencies": {
+    "apify": "^3.2.6"
+  }
+}
